@@ -19,14 +19,9 @@ public class TarifaService {
 
     private final TarifaRepository tarifaRepository;
 
-    // Regra: só pode existir uma tarifa ativa por vez.
-    // A nova tarifa substitui a vigente, que é inativada (mas continua no banco,
-    // porque os tickets antigos apontam para ela).
+    // Várias tarifas podem ficar ativas ao mesmo tempo / Regra Professor
     @Transactional
     public TarifaResponseDto cadastrar(TarifaRequestDto req) {
-        tarifaRepository.findByAtivoTrue()
-                .forEach(tarifa -> tarifa.setAtivo(false));
-
         Tarifa salva = tarifaRepository.save(req.paraModel());
         return TarifaResponseDto.de(salva);
     }
@@ -40,6 +35,7 @@ public class TarifaService {
         return TarifaResponseDto.de(tarifa);
     }
 
+
     // Histórico completo, da mais recente para a mais antiga
     @Transactional(readOnly = true)
     public List<TarifaResponseDto> listar() {
@@ -49,10 +45,19 @@ public class TarifaService {
                 .toList();
     }
 
-    // A tarifa usada nas novas entradas
+    // A tarifa usada nas novas entradas: a ativa mais recente
     @Transactional(readOnly = true)
     public TarifaResponseDto buscarVigente() {
         return TarifaResponseDto.de(buscarTarifaVigente());
+    }
+
+    @Transactional
+    public void inativar(Integer id) {
+        Tarifa tarifa = tarifaRepository.findById(id)
+                .filter(Tarifa::getAtivo)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Tarifa " + id + " não encontrada."));
+        tarifa.setAtivo(false);
     }
 
     private Tarifa buscarTarifaVigente() {

@@ -53,7 +53,6 @@ Entrada do veículo → Ticket com QR Code → Cálculo da permanência → Paga
 
 Regras complementares adotadas no projeto:
 
-- Só existe **uma tarifa ativa** por vez: uma nova tarifa substitui a vigente, e as antigas ficam no histórico.
 - Placa e código de vaga são **normalizados** (`abc-1234` → `ABC1234`) e não podem se repetir.
 - Vagas ocupadas **não podem ser bloqueadas nem inativadas**.
 - Os registros são **inativados**, não apagados (exclusão lógica), para preservar o histórico.
@@ -202,12 +201,13 @@ Para acessar o console do H2, use:
 
 ### Tarifas — `/tarifas`
 
-| Método | Caminho            | Descrição                                                |
-|--------|--------------------|----------------------------------------------------------|
-| `GET`  | `/tarifas`         | histórico de tarifas, da mais recente para a mais antiga |
-| `GET`  | `/tarifas/vigente` | tarifa usada nas novas entradas                          |
-| `GET`  | `/tarifas/{id}`    | busca uma tarifa (inclusive as antigas)                  |
-| `POST` | `/tarifas`         | cadastra uma tarifa, que substitui a vigente             |
+| Método   | Caminho            | Descrição                                                |
+|----------|--------------------|----------------------------------------------------------|
+| `GET`    | `/tarifas`         | histórico de tarifas, da mais recente para a mais antiga |
+| `GET`    | `/tarifas/vigente` | tarifa ativa mais recente, usada nas novas entradas      |
+| `GET`    | `/tarifas/{id}`    | busca uma tarifa (inclusive as antigas)                  |
+| `POST`   | `/tarifas`         | cadastra uma tarifa                                      |
+| `DELETE` | `/tarifas/{id}`    | inativa uma tarifa                                       |
 
 ### Tickets — `/tickets`
 

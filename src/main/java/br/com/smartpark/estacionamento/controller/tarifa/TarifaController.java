@@ -35,12 +35,18 @@ public class TarifaController {
         return tarifaService.buscar(id);
     }
 
-    // Cadastrar uma nova tarifa substitui a vigente
+    // Cadastra uma nova tarifa (várias podem ficar ativas)
     @PostMapping
     public ResponseEntity<TarifaResponseDto> cadastrar(@RequestBody @Valid TarifaRequestDto req) {
         TarifaResponseDto criada = tarifaService.cadastrar(req);
         return ResponseEntity
                 .created(URI.create("/tarifas/" + criada.tarifaId()))
                 .body(criada);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> inativar(@PathVariable Integer id) {
+        tarifaService.inativar(id);
+        return ResponseEntity.noContent().build();
     }
 }
