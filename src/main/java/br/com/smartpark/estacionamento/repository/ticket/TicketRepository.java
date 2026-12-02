@@ -26,6 +26,9 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
     // UC05: busca um ticket ativo pelo id
     Optional<Ticket> findByTicketIdAndAtivoTrue(Integer ticketId);
 
+    // UC09: existe ticket ativo, sem saída, nesta vaga?
+    boolean existsByVagaVagaIdAndAtivoTrueAndDataHoraSaidaIsNull(Integer vagaId);
+
     // Consulta os tickets em aberto
     List<Ticket> findByDataHoraSaidaIsNullOrderByDataHoraEntradaAsc();
 }
