@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -84,6 +85,21 @@ public class TratadorDeErros {
         return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido",
                 "O parâmetro '" + ex.getName() + "' recebeu um valor inválido: " + ex.getValue(),
                 request);
+    }
+
+    @ExceptionHandler(ParametroInvalidoException.class)
+    public ResponseEntity<StandardError> valorNaoPermitido(
+            ParametroInvalidoException ex,
+            HttpServletRequest request) {
+        return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<StandardError> parametroAusente(
+            MissingServletRequestParameterException ex,
+            HttpServletRequest request) {
+        return resposta(HttpStatus.BAD_REQUEST, "Parâmetro obrigatório",
+                "O parâmetro '" + ex.getParameterName() + "' é obrigatório.", request);
     }
 
     private ResponseEntity<StandardError> resposta(

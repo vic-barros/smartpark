@@ -1,6 +1,8 @@
 package br.com.smartpark.estacionamento.repository.tipovaga;
 
 import br.com.smartpark.estacionamento.model.TipoVaga;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -19,5 +21,8 @@ public interface TipoVagaRepository extends JpaRepository<TipoVaga, Integer> {
 
     // UC02: busca um tipo de vaga ativo pelo id
     Optional<TipoVaga> findByTipoVagaIdAndAtivoTrue(Integer tipoVagaId);
+
+    // UC06: tipos ativos que exigem (ou não) credencial
+    Page<TipoVaga> findByAtivoTrueAndExigeCredencial(Boolean exigeCredencial, Pageable pageable);
 
 }
