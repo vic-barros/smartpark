@@ -21,6 +21,9 @@ public interface VeiculoRepository extends JpaRepository<Veiculo, Integer> {
     // Busca pela placa, usa o optional para não dar nullpointer caso seja nula a placa
     Optional<Veiculo> findByPlaca(String placa);
 
+    // UC01: busca um veículo ativo pela placa
+    Optional<Veiculo> findByPlacaAndAtivoTrue(String placa);
+
     Optional<Veiculo> findByVeiculoIdAndAtivoTrue(Integer veiculoId);
 
     List<Veiculo> findByTipoVeiculoAndAtivoTrueOrderByModeloAsc(TipoVeiculo tipoVeiculo);
