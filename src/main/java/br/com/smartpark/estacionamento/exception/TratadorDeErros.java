@@ -10,6 +10,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
 
@@ -74,6 +75,15 @@ public class TratadorDeErros {
         }
 
         return resposta(HttpStatus.BAD_REQUEST, "Erro de leitura JSON", mensagem, request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<StandardError> parametroInvalido(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
+        return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido",
+                "O parâmetro '" + ex.getName() + "' recebeu um valor inválido: " + ex.getValue(),
+                request);
     }
 
     private ResponseEntity<StandardError> resposta(

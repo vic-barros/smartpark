@@ -8,8 +8,11 @@ import java.util.UUID;
 public record TicketResponseDto(
         Integer ticketId,
         UUID qrCodeToken,
+        Integer veiculoId,
         String placa,
+        Integer vagaId,
         String vaga,
+        Integer tarifaId,
         String tarifa,
         LocalDateTime dataHoraEntrada,
         LocalDateTime dataHoraSaida
@@ -21,8 +24,11 @@ public record TicketResponseDto(
         return new TicketResponseDto(
                 ticket.getTicketId(),
                 ticket.getQrCodeToken(),
+                ticket.getVeiculo().getVeiculoId(),
                 ticket.getVeiculo().getPlaca(),
+                ticket.getVaga().getVagaId(),
                 ticket.getVaga().getCodigo(),
+                ticket.getTarifa().getTarifaId(),
                 ticket.getTarifa().getDescricao(),
                 ticket.getDataHoraEntrada(),
                 ticket.getDataHoraSaida()
