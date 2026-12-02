@@ -4,6 +4,8 @@ import br.com.smartpark.estacionamento.model.TipoVaga;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 import java.util.List;
 
 @Repository
@@ -14,4 +16,8 @@ public interface TipoVagaRepository extends JpaRepository<TipoVaga, Integer> {
 
     // Lista os tipos de vagas ativos em ordem crescente pelo nome
     List<TipoVaga> findByAtivoTrueOrderByNomeAsc();
+
+    // UC02: busca um tipo de vaga ativo pelo id
+    Optional<TipoVaga> findByTipoVagaIdAndAtivoTrue(Integer tipoVagaId);
+
 }
