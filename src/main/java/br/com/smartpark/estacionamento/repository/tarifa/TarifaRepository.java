@@ -21,4 +21,7 @@ public interface TarifaRepository extends JpaRepository<Tarifa, Integer> {
 
     // UC03: tarifas ativas com valor da primeira hora dentro de uma faixa
     Page<Tarifa> findByAtivoTrueAndValorPrimeiraHoraBetween(BigDecimal minimo, BigDecimal maximo, Pageable pageable);
+
+    // UC08: tarifas ativas com tolerância dentro de uma faixa (limites inclusivos)
+    Page<Tarifa> findByAtivoTrueAndToleranciaMinutosBetween(Short minutosMin, Short minutosMax, Pageable pageable);
 }
