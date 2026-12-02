@@ -47,5 +47,8 @@ public interface VeiculoRepository extends JpaRepository<Veiculo, Integer> {
 
     Page<Veiculo> findByAtivoTrue(Pageable pageable);
 
+    // UC07: veículos ativos cujo modelo contém o trecho (sem diferenciar maiúsculas)
+    Page<Veiculo> findByAtivoTrueAndModeloContainingIgnoreCase(String trecho, Pageable pageable);
+
 
 }

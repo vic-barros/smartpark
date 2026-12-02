@@ -35,8 +35,8 @@ public class UC06Service {
     }
 
     private boolean validarExige(String exige) {
-        if ("true".equals(exige)) return true;
-        if ("false".equals(exige)) return false;
+        if ("true".equalsIgnoreCase(exige)) return true;
+        if ("false".equalsIgnoreCase(exige)) return false;
         throw new ParametroInvalidoException("O parâmetro 'exige' aceita somente true ou false.");
     }
 }
