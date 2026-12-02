@@ -14,7 +14,8 @@ public record PagamentoResponseDto(
         LocalDateTime dataHoraEntrada,
         LocalDateTime dataHoraPagamento,
         Long permanenciaMinutos,
-        BigDecimal valor
+        BigDecimal valor,
+        LocalDateTime dataCadastro
 ) {
 
     public static PagamentoResponseDto de(Pagamento pagamento) {
@@ -27,7 +28,8 @@ public record PagamentoResponseDto(
                 ticket.getDataHoraEntrada(),
                 pagamento.getDataHoraPagamento(),
                 Duration.between(ticket.getDataHoraEntrada(), pagamento.getDataHoraPagamento()).toMinutes(),
-                pagamento.getValor()
+                pagamento.getValor(),
+                pagamento.getDataCadastro()
         );
     }
 }

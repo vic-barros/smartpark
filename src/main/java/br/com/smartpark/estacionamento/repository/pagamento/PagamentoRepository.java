@@ -15,5 +15,8 @@ public interface PagamentoRepository extends JpaRepository<Pagamento, Integer> {
     // Qual foi o pagamento desse "ticket"?
     Optional<Pagamento> findByTicketTicketId(Integer ticketId);
 
+    // UC05: pagamento ativo de um ticket
+    Optional<Pagamento> findByTicketTicketIdAndAtivoTrue(Integer ticketId);
+
 
 }

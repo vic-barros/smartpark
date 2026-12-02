@@ -23,6 +23,9 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
     // UC04: busca um ticket ativo pelo token completo do QR Code
     Optional<Ticket> findByQrCodeTokenAndAtivoTrue(UUID qrCodeToken);
 
+    // UC05: busca um ticket ativo pelo id
+    Optional<Ticket> findByTicketIdAndAtivoTrue(Integer ticketId);
+
     // Consulta os tickets em aberto
     List<Ticket> findByDataHoraSaidaIsNullOrderByDataHoraEntradaAsc();
 }
