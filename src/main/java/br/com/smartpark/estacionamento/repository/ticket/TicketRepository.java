@@ -1,9 +1,12 @@
 package br.com.smartpark.estacionamento.repository.ticket;
 
 import br.com.smartpark.estacionamento.model.Ticket;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +31,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
 
     // UC09: existe ticket ativo, sem saída, nesta vaga?
     boolean existsByVagaVagaIdAndAtivoTrueAndDataHoraSaidaIsNull(Integer vagaId);
+
+    // UC10: tickets ativos com entrada em [inicio, fim)
+    Page<Ticket> findByAtivoTrueAndDataHoraEntradaGreaterThanEqualAndDataHoraEntradaLessThan(
+            LocalDateTime inicio, LocalDateTime fim, Pageable pageable);
 
     // Consulta os tickets em aberto
     List<Ticket> findByDataHoraSaidaIsNullOrderByDataHoraEntradaAsc();
