@@ -29,7 +29,7 @@ public class Ticket {
     private Veiculo veiculo;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "vagaID", nullable = false,
+    @JoinColumn(name = "vagaID", nullable = true,
             foreignKey = @ForeignKey(value = ConstraintMode.CONSTRAINT, name =
                     "fk_ticket_vaga"))
     private Vaga vaga;

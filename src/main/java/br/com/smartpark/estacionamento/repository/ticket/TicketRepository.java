@@ -36,6 +36,15 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
     Page<Ticket> findByAtivoTrueAndDataHoraEntradaGreaterThanEqualAndDataHoraEntradaLessThan(
             LocalDateTime inicio, LocalDateTime fim, Pageable pageable);
 
+    // UC14: o veículo tem outro ticket aberto (ativo e sem saída)?
+    boolean existsByVeiculoVeiculoIdAndAtivoTrueAndDataHoraSaidaIsNull(Integer veiculoId);
+
+    // UC14: idem, ignorando o próprio ticket (atualização)
+    boolean existsByVeiculoVeiculoIdAndAtivoTrueAndDataHoraSaidaIsNullAndTicketIdNot(Integer veiculoId, Integer ticketId);
+
+    // UC14: a vaga tem outro ticket aberto, ignorando o próprio ticket?
+    boolean existsByVagaVagaIdAndAtivoTrueAndDataHoraSaidaIsNullAndTicketIdNot(Integer vagaId, Integer ticketId);
+
     // Consulta os tickets em aberto
     List<Ticket> findByDataHoraSaidaIsNullOrderByDataHoraEntradaAsc();
 }
