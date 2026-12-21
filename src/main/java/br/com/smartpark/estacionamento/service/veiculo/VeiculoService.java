@@ -5,6 +5,7 @@ import br.com.smartpark.estacionamento.dto.request.veiculo.VeiculoUpdateRequestD
 import br.com.smartpark.estacionamento.dto.response.veiculo.VeiculoResponseDto;
 import br.com.smartpark.estacionamento.exception.PlacaJaCadastradaException;
 import br.com.smartpark.estacionamento.exception.RecursoNaoEncontradoException;
+import br.com.smartpark.estacionamento.exception.RegraNegocioException;
 import br.com.smartpark.estacionamento.model.Veiculo;
 import br.com.smartpark.estacionamento.repository.veiculo.VeiculoRepository;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor // Gera o construtor com argumentos obrigatórios
@@ -57,5 +60,21 @@ public class VeiculoService {
         return veiculoRepository.findByVeiculoIdAndAtivoTrue(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Veículo " + id + " não encontrado."));
+    }
+
+    // Método para outros services/casos de uso: aplica as regras de placa
+    // (normalização e formato) e devolve a ENTIDADE, para uso dentro da transação.
+    @Transactional(readOnly = true)
+    public Veiculo buscarAtivoPorPlaca(String placa) {
+        String normalizada = placa.toUpperCase(Locale.ROOT).replace("-", "").trim();
+
+        if (!normalizada.matches("[A-Z]{3}[0-9][A-Z0-9][0-9]{2}"))
+            throw new RegraNegocioException("Placa inválida (ABC1234 ou ABC1D23).");
+
+        return veiculoRepository.findByPlacaAndAtivoTrue(normalizada)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Veículo não encontrado pela placa."));
+
+        // O Locale.ROOT no toUpperCase garante que a conversão para maiúsculas não dependa do idioma do computador
     }
 }
