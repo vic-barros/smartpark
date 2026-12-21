@@ -11,6 +11,8 @@ import br.com.smartpark.estacionamento.repository.ticket.TicketRepository;
 import br.com.smartpark.estacionamento.repository.tipovaga.TipoVagaRepository;
 import br.com.smartpark.estacionamento.repository.vaga.VagaRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -131,5 +133,11 @@ public class VagaService {
                 .filter(TipoVaga::getAtivo)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Tipo de vaga " + tipoVagaId + " não encontrado."));
+    }
+
+    // Vagas ativas de um tipo, paginadas (usado pelo UC02)
+    @Transactional(readOnly = true)
+    public Page<Vaga> listarAtivasPorTipo(Integer tipoVagaId, Pageable pageable) {
+        return vagaRepository.findByAtivoTrueAndTipoVaga_TipoVagaId(tipoVagaId, pageable);
     }
 }

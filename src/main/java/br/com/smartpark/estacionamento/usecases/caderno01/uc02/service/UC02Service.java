@@ -4,6 +4,8 @@ import br.com.smartpark.estacionamento.dto.response.vaga.VagaResponseDto;
 import br.com.smartpark.estacionamento.exception.RecursoNaoEncontradoException;
 import br.com.smartpark.estacionamento.repository.tipovaga.TipoVagaRepository;
 import br.com.smartpark.estacionamento.repository.vaga.VagaRepository;
+import br.com.smartpark.estacionamento.service.tipovaga.TipoVagaService;
+import br.com.smartpark.estacionamento.service.vaga.VagaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -16,24 +18,17 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UC02Service {
 
-    private final VagaRepository vagaRepository;
-    private final TipoVagaRepository tipoVagaRepository;
+    private final TipoVagaService tipoVagaService;
+    private final VagaService vagaService;
 
     @Transactional(readOnly = true)
     public Page<VagaResponseDto> consultar(Integer tipoVagaId, Pageable pageable) {
+        tipoVagaService.buscarAtivo(tipoVagaId);
 
-        tipoVagaRepository
-                .findByTipoVagaIdAndAtivoTrue(tipoVagaId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Tipo de vaga inexistente ou inativo."));
+        Pageable ordem = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by("codigo", "vagaId"));
 
-        Pageable ordem = PageRequest.of(
-                pageable.getPageNumber(),
-                pageable.getPageSize(),
-                Sort.by("codigo", "vagaId")
-        );
-
-        return vagaRepository
-                .findByAtivoTrueAndTipoVaga_TipoVagaId(tipoVagaId, ordem)
+        return vagaService.listarAtivasPorTipo(tipoVagaId, ordem)
                 .map(VagaResponseDto::de);
     }
 }

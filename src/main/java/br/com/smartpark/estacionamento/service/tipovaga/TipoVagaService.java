@@ -62,8 +62,8 @@ public class TipoVagaService {
     }
 
 
-    private TipoVaga buscarAtivo(Integer id) {
-        return tipoVagaRepository.findById(id)
+    public TipoVaga buscarAtivo(Integer id) {
+        return tipoVagaRepository.findByTipoVagaIdAndAtivoTrue(id)
                 .filter(TipoVaga::getAtivo)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Tipo de vaga " + id + " não encontrado."));
