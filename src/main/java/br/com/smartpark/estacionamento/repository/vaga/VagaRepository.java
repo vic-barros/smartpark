@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -41,6 +42,15 @@ public interface VagaRepository extends JpaRepository<Vaga, Integer> {
               )
             """)
     List<Vaga> buscarVagasOcupadas();
+
+    // A vaga tem ticket em aberto? (consulta de leitura que olha a tabela Ticket,
+    // para o VagaService não depender do TicketRepository nem do TicketService)
+    @Query("""
+            SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END
+            FROM Ticket t
+            WHERE t.vaga.vagaId = :vagaId AND t.dataHoraSaida IS NULL
+            """)
+    boolean estaOcupada(@Param("vagaId") Integer vagaId);
 
     // UC02: vagas ativas de um tipo, paginadas
     Page<Vaga> findByAtivoTrueAndTipoVaga_TipoVagaId(Integer tipoVagaId, Pageable pageable);

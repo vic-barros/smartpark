@@ -7,9 +7,8 @@ import br.com.smartpark.estacionamento.exception.RecursoNaoEncontradoException;
 import br.com.smartpark.estacionamento.exception.RegraNegocioException;
 import br.com.smartpark.estacionamento.model.TipoVaga;
 import br.com.smartpark.estacionamento.model.Vaga;
-import br.com.smartpark.estacionamento.repository.ticket.TicketRepository;
-import br.com.smartpark.estacionamento.repository.tipovaga.TipoVagaRepository;
 import br.com.smartpark.estacionamento.repository.vaga.VagaRepository;
+import br.com.smartpark.estacionamento.service.tipovaga.TipoVagaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,16 +21,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class VagaService {
 
-    private final VagaRepository vagaRepository;
-    private final TipoVagaRepository tipoVagaRepository;
-    private final TicketRepository ticketRepository;
+    private final VagaRepository vagaRepository;     // só o VagaService acessa
+    private final TipoVagaService tipoVagaService;   // tipo de vaga: pede ao dono
 
     @Transactional
     public VagaResponseDto cadastrar(VagaRequestDto req) {
         if (vagaRepository.existsByCodigo(req.codigo()))
             throw new RegraNegocioException("Já existe uma vaga com o código " + req.codigo());
 
-        TipoVaga tipoVaga = buscarTipoVagaAtivo(req.tipoVagaId());
+        TipoVaga tipoVaga = tipoVagaService.buscarAtivo(req.tipoVagaId());
         Vaga salva = vagaRepository.save(req.paraModel(tipoVaga));
         return VagaResponseDto.de(salva);
     }
@@ -77,7 +75,7 @@ public class VagaService {
             throw new RegraNegocioException("Já existe uma vaga com o código " + req.codigo());
 
         vaga.setCodigo(req.codigo());
-        vaga.setTipoVaga(buscarTipoVagaAtivo(req.tipoVagaId()));
+        vaga.setTipoVaga(tipoVagaService.buscarAtivo(req.tipoVagaId()));
         return VagaResponseDto.de(vaga);
     }
 
@@ -118,21 +116,17 @@ public class VagaService {
     }
 
     private boolean estaOcupada(Vaga vaga) {
-        return ticketRepository.existsByVagaVagaIdAndDataHoraSaidaIsNull(vaga.getVagaId());
+        return vagaRepository.estaOcupada(vaga.getVagaId());
     }
 
-    private Vaga buscarAtiva(Integer id) {
+    // Público: outros services/casos de uso pedem a vaga por aqui (devolve a ENTIDADE)
+    // Quem recebe só lê ou associa; para alterar, use os métodos deste service.
+    @Transactional(readOnly = true)
+    public Vaga buscarAtiva(Integer id) {
         return vagaRepository.findById(id)
                 .filter(Vaga::getAtivo)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Vaga " + id + " não encontrada."));
-    }
-
-    private TipoVaga buscarTipoVagaAtivo(Integer tipoVagaId) {
-        return tipoVagaRepository.findById(tipoVagaId)
-                .filter(TipoVaga::getAtivo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Tipo de vaga " + tipoVagaId + " não encontrado."));
     }
 
     // Vagas ativas de um tipo, paginadas (usado pelo UC02)
