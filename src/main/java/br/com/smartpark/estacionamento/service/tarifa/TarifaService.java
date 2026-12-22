@@ -48,7 +48,7 @@ public class TarifaService {
     // A tarifa usada nas novas entradas: a ativa mais recente
     @Transactional(readOnly = true)
     public TarifaResponseDto buscarVigente() {
-        return TarifaResponseDto.de(buscarTarifaVigente());
+        return TarifaResponseDto.de(buscarVigenteEntidade());
     }
 
     @Transactional
@@ -60,7 +60,10 @@ public class TarifaService {
         tarifa.setAtivo(false);
     }
 
-    private Tarifa buscarTarifaVigente() {
+    // Público: outros services/casos de uso pedem a tarifa vigente por aqui (devolve a ENTIDADE).
+    // Quem recebe só lê ou associa; para alterar, use os métodos deste service.
+    @Transactional(readOnly = true)
+    public Tarifa buscarVigenteEntidade() {
         return tarifaRepository.findFirstByAtivoTrueOrderByDataCadastroDesc()
                 .orElseThrow(() -> new RegraNegocioException("Nenhuma tarifa ativa cadastrada"));
     }

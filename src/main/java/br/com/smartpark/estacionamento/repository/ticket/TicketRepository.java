@@ -4,6 +4,8 @@ import br.com.smartpark.estacionamento.model.Ticket;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -19,6 +21,17 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
 
     // Pergunta se a vaga está ocupada
     boolean existsByVagaVagaIdAndDataHoraSaidaIsNull(Integer vagaId);
+
+    // O ticket já foi pago? Consulta de leitura que olha a tabela Pagamento.
+    // Escolha: o PagamentoService já depende do TicketService, então o TicketService
+    // não pode chamar o PagamentoService (dependência circular, o Spring não sobe).
+    // Também evita criar um caso de uso só para liberar a saída: solução menos complexa.
+    @Query("""
+            SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END
+            FROM Pagamento p
+            WHERE p.ticket.ticketId = :ticketId
+            """)
+    boolean estaPago(@Param("ticketId") Integer ticketId);
 
     // Encontra o ticket a partir do código dentro do qrcode
     Optional<Ticket> findByQrCodeToken(UUID codigoQrCode);

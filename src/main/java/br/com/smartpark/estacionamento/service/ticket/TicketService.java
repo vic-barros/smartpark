@@ -8,11 +8,10 @@ import br.com.smartpark.estacionamento.model.Tarifa;
 import br.com.smartpark.estacionamento.model.Ticket;
 import br.com.smartpark.estacionamento.model.Vaga;
 import br.com.smartpark.estacionamento.model.Veiculo;
-import br.com.smartpark.estacionamento.repository.pagamento.PagamentoRepository;
-import br.com.smartpark.estacionamento.repository.tarifa.TarifaRepository;
 import br.com.smartpark.estacionamento.repository.ticket.TicketRepository;
-import br.com.smartpark.estacionamento.repository.vaga.VagaRepository;
-import br.com.smartpark.estacionamento.repository.veiculo.VeiculoRepository;
+import br.com.smartpark.estacionamento.service.tarifa.TarifaService;
+import br.com.smartpark.estacionamento.service.vaga.VagaService;
+import br.com.smartpark.estacionamento.service.veiculo.VeiculoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,27 +26,24 @@ import java.util.UUID;
 public class TicketService {
 
     private final TicketRepository ticketRepository;
-    private final VeiculoRepository veiculoRepository;
-    private final VagaRepository vagaRepository;
-    private final TarifaRepository tarifaRepository;
-    private final PagamentoRepository pagamentoRepository;
+    private final VeiculoService veiculoService;
+    private final VagaService vagaService;
+    private final TarifaService tarifaService;
     private final CalculadoraTarifa calculadoraTarifa;
+
+    // Sem PagamentoRepository e sem PagamentoService: o PagamentoService já depende
+    // deste service, então chamá-lo daqui geraria dependência circular. Para saber se
+    // o ticket foi pago, usamos ticketRepository.estaPago (ver TicketRepository).
 
     @Transactional
     public TicketResponseDto registrarEntrada(TicketRequestDto req) {
-        Veiculo veiculo = veiculoRepository.findByPlaca(req.placa())
-                .filter(Veiculo::getAtivo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Veículo com placa " + req.placa() + " não encontrado"));
+        Veiculo veiculo = veiculoService.buscarAtivoPorPlaca(req.placa());
 
         // Regra: um veículo não pode ter dois tickets abertos
         if (ticketRepository.existsByVeiculoVeiculoIdAndDataHoraSaidaIsNull(veiculo.getVeiculoId()))
             throw new RegraNegocioException("O veículo " + req.placa() + " já possui um ticket aberto");
 
-        Vaga vaga = vagaRepository.findById(req.vagaId())
-                .filter(Vaga::getAtivo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Vaga " + req.vagaId() + " não encontrada"));
+        Vaga vaga = vagaService.buscarAtiva(req.vagaId());
 
         // Regra: vaga bloqueada ou ocupada não pode ser utilizada
         if (vaga.getBloqueada())
@@ -55,8 +51,7 @@ public class TicketService {
         if (ticketRepository.existsByVagaVagaIdAndDataHoraSaidaIsNull(vaga.getVagaId()))
             throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está ocupada");
 
-        Tarifa tarifa = tarifaRepository.findFirstByAtivoTrueOrderByDataCadastroDesc()
-                .orElseThrow(() -> new RegraNegocioException("Nenhuma tarifa ativa cadastrada"));
+        Tarifa tarifa = tarifaService.buscarVigenteEntidade();
 
         Ticket salvo = ticketRepository.save(req.paraModel(veiculo, vaga, tarifa));
         return TicketResponseDto.de(salvo);
@@ -95,7 +90,7 @@ public class TicketService {
             throw new RegraNegocioException("A saída deste ticket já foi registrada");
 
         // Regra: a saída só pode ser liberada após o pagamento
-        if (!pagamentoRepository.existsByTicketTicketId(ticket.getTicketId()))
+        if (!ticketRepository.estaPago(ticket.getTicketId()))
             throw new RegraNegocioException("A saída só pode ser liberada após o pagamento");
 
         ticket.setDataHoraSaida(LocalDateTime.now());   // libera a vaga (dirty checking)
