@@ -7,8 +7,8 @@ import br.com.smartpark.estacionamento.exception.RegraNegocioException;
 import br.com.smartpark.estacionamento.model.Pagamento;
 import br.com.smartpark.estacionamento.model.Ticket;
 import br.com.smartpark.estacionamento.repository.pagamento.PagamentoRepository;
-import br.com.smartpark.estacionamento.repository.ticket.TicketRepository;
 import br.com.smartpark.estacionamento.service.ticket.CalculadoraTarifa;
+import br.com.smartpark.estacionamento.service.ticket.TicketService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,13 +20,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PagamentoService {
 
-    private final PagamentoRepository pagamentoRepository;
-    private final TicketRepository ticketRepository;
+    private final PagamentoRepository pagamentoRepository;   // só o PagamentoService acessa
+    private final TicketService ticketService;               // ticket: pede ao dono
     private final CalculadoraTarifa calculadoraTarifa;
 
     @Transactional
     public PagamentoResponseDto pagar(PagamentoRequestDto req) {
-        Ticket ticket = buscarTicket(req.qrCodeToken());
+        Ticket ticket = ticketService.buscarPorToken(req.qrCodeToken());
 
         // Regra: um ticket pago não pode ser pago novamente
         if (pagamentoRepository.existsByTicketTicketId(ticket.getTicketId()))
@@ -45,7 +45,7 @@ public class PagamentoService {
     // Comprovante: o pagamento de um ticket, a partir do QR Code
     @Transactional(readOnly = true)
     public PagamentoResponseDto buscarPorQrCode(UUID qrCodeToken) {
-        Ticket ticket = buscarTicket(qrCodeToken);
+        Ticket ticket = ticketService.buscarPorToken(qrCodeToken);
 
         Pagamento pagamento = pagamentoRepository.findByTicketTicketId(ticket.getTicketId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
@@ -54,9 +54,4 @@ public class PagamentoService {
         return PagamentoResponseDto.de(pagamento);
     }
 
-    private Ticket buscarTicket(UUID qrCodeToken) {
-        return ticketRepository.findByQrCodeToken(qrCodeToken)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Ticket não encontrado para o QR Code informado"));
-    }
 }

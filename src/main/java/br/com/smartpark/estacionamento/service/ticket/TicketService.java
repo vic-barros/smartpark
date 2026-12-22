@@ -102,7 +102,10 @@ public class TicketService {
         return TicketResponseDto.de(ticket);
     }
 
-    private Ticket buscarPorToken(UUID qrCodeToken) {
+    // Público: outros services/casos de uso pedem o ticket por aqui (devolve a ENTIDADE).
+    // Quem recebe só lê ou associa; para alterar, use os métodos deste service.
+    @Transactional(readOnly = true)
+    public Ticket buscarPorToken(UUID qrCodeToken) {
         return ticketRepository.findByQrCodeToken(qrCodeToken)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Ticket não encontrado para o QR Code informado"));
