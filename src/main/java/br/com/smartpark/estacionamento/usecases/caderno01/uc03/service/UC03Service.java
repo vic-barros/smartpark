@@ -2,7 +2,7 @@ package br.com.smartpark.estacionamento.usecases.caderno01.uc03.service;
 
 import br.com.smartpark.estacionamento.dto.response.tarifa.TarifaResponseDto;
 import br.com.smartpark.estacionamento.exception.RegraNegocioException;
-import br.com.smartpark.estacionamento.repository.tarifa.TarifaRepository;
+import br.com.smartpark.estacionamento.service.tarifa.TarifaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,7 +17,7 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 public class UC03Service {
 
-    private final TarifaRepository tarifaRepository;
+    private final TarifaService tarifaService;
 
     @Transactional(readOnly = true)
     public Page<TarifaResponseDto> consultar(BigDecimal minimo, BigDecimal maximo, Pageable pageable) {
@@ -26,14 +26,14 @@ public class UC03Service {
                 || minimo.compareTo(maximo) > 0)
             throw new RegraNegocioException("Informe uma faixa não negativa, ordenada e com até duas casas decimais.");
 
+        // Ordenação
         Pageable ordem = PageRequest.of(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
                 Sort.by("valorPrimeiraHora", "tarifaId")
         );
 
-        return tarifaRepository
-                .findByAtivoTrueAndValorPrimeiraHoraBetween(minimo, maximo, ordem)
+        return tarifaService.listarAtivasPorFaixaPrimeiraHora(minimo, maximo, ordem)
                 .map(TarifaResponseDto::de);
     }
 }

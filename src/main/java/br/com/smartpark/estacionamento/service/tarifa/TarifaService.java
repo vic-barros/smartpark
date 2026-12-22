@@ -7,10 +7,13 @@ import br.com.smartpark.estacionamento.exception.RegraNegocioException;
 import br.com.smartpark.estacionamento.model.Tarifa;
 import br.com.smartpark.estacionamento.repository.tarifa.TarifaRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -66,5 +69,11 @@ public class TarifaService {
     public Tarifa buscarVigenteEntidade() {
         return tarifaRepository.findFirstByAtivoTrueOrderByDataCadastroDesc()
                 .orElseThrow(() -> new RegraNegocioException("Nenhuma tarifa ativa cadastrada"));
+    }
+
+    // Tarifas ativas com valor da primeira hora dentro da faixa (usado pelo UC03)
+    @Transactional(readOnly = true)
+    public Page<Tarifa> listarAtivasPorFaixaPrimeiraHora(BigDecimal minimo, BigDecimal maximo, Pageable pageable) {
+        return tarifaRepository.findByAtivoTrueAndValorPrimeiraHoraBetween(minimo, maximo, pageable);
     }
 }
