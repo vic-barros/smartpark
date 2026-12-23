@@ -97,6 +97,14 @@ public class TicketService {
         return TicketResponseDto.de(ticket);
     }
 
+    // Só tickets ativos (exclusão lógica), pelo id (usado pelo UC05). Devolve a ENTIDADE.
+    @Transactional(readOnly = true)
+    public Ticket buscarAtivoPorId(Integer ticketId) {
+        return ticketRepository.findByTicketIdAndAtivoTrue(ticketId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Ticket " + ticketId + " não encontrado ou inativo."));
+    }
+
     // Só tickets ativos (exclusão lógica), pelo token completo (usado pelo UC04).
     // Ticket encerrado, mas ainda ativo, também é encontrado. Devolve a ENTIDADE.
     @Transactional(readOnly = true)
@@ -114,6 +122,4 @@ public class TicketService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Ticket não encontrado para o QR Code informado"));
     }
-
-
 }

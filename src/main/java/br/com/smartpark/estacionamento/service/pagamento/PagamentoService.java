@@ -42,6 +42,15 @@ public class PagamentoService {
         return PagamentoResponseDto.de(pagamentoRepository.save(pagamento));
     }
 
+    // Pagamento ativo de um ticket, pelo id do ticket (usado pelo UC05).
+    // Pagamento inativo não aparece; pagamento ativo de R$ 0,00 conta como existente.
+    @Transactional(readOnly = true)
+    public Pagamento buscarAtivoPorTicket(Integer ticketId) {
+        return pagamentoRepository.findByTicketTicketIdAndAtivoTrue(ticketId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Pagamento não encontrado para o ticket " + ticketId + "."));
+    }
+
     // Comprovante: o pagamento de um ticket, a partir do QR Code
     @Transactional(readOnly = true)
     public PagamentoResponseDto buscarPorQrCode(UUID qrCodeToken) {

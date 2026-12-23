@@ -1,9 +1,8 @@
 package br.com.smartpark.estacionamento.usecases.caderno02.uc05.service;
 
 import br.com.smartpark.estacionamento.dto.response.pagamento.PagamentoResponseDto;
-import br.com.smartpark.estacionamento.exception.RecursoNaoEncontradoException;
-import br.com.smartpark.estacionamento.repository.pagamento.PagamentoRepository;
-import br.com.smartpark.estacionamento.repository.ticket.TicketRepository;
+import br.com.smartpark.estacionamento.service.pagamento.PagamentoService;
+import br.com.smartpark.estacionamento.service.ticket.TicketService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,20 +11,17 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UC05Service {
 
-    private final TicketRepository ticketRepository;
-    private final PagamentoRepository pagamentoRepository;
+    private final TicketService ticketService;
+    private final PagamentoService pagamentoService;
 
     // RN1: só consulta; não cria pagamento nem calcula valor
     // RN2: pagamento inativo não aparece; pagamento ativo de R$ 0,00 é um pagamento existente
     @Transactional(readOnly = true)
     public PagamentoResponseDto consultar(Integer ticketId) {
-        ticketRepository.findByTicketIdAndAtivoTrue(ticketId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Ticket " + ticketId + " não encontrado ou inativo."));
+        // Primeiro o ticket: 404 se inexistente ou inativo
+        ticketService.buscarAtivoPorId(ticketId);
 
-        return pagamentoRepository.findByTicketTicketIdAndAtivoTrue(ticketId)
-                .map(PagamentoResponseDto::de)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Pagamento não encontrado para o ticket " + ticketId + "."));
+        // Depois o pagamento ativo desse ticket: 404 se não houver
+        return PagamentoResponseDto.de(pagamentoService.buscarAtivoPorTicket(ticketId));
     }
 }
