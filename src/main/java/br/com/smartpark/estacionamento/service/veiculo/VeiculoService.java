@@ -77,4 +77,10 @@ public class VeiculoService {
 
         // O Locale.ROOT no toUpperCase garante que a conversão para maiúsculas não dependa do idioma do computador
     }
+
+    // Veículos ativos cujo modelo contém o trecho (sem diferenciar maiúsculas), paginados (usado pelo UC07)
+    @Transactional(readOnly = true)
+    public Page<Veiculo> listarAtivosPorModelo(String trecho, Pageable pageable) {
+        return veiculoRepository.findByAtivoTrueAndModeloContainingIgnoreCase(trecho, pageable);
+    }
 }

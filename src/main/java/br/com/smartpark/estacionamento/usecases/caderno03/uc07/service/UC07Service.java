@@ -2,7 +2,7 @@ package br.com.smartpark.estacionamento.usecases.caderno03.uc07.service;
 
 import br.com.smartpark.estacionamento.dto.response.veiculo.VeiculoResponseDto;
 import br.com.smartpark.estacionamento.exception.ParametroInvalidoException;
-import br.com.smartpark.estacionamento.repository.veiculo.VeiculoRepository;
+import br.com.smartpark.estacionamento.service.veiculo.VeiculoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UC07Service {
 
-    private final VeiculoRepository veiculoRepository;
+    private final VeiculoService veiculoService;
 
     @Transactional(readOnly = true)
     public Page<VeiculoResponseDto> consultar(String trecho, Pageable pageable) {
@@ -30,8 +30,7 @@ public class UC07Service {
                 Sort.by("modelo", "veiculoId")
         );
 
-        return veiculoRepository
-                .findByAtivoTrueAndModeloContainingIgnoreCase(limpo, ordem)
+        return veiculoService.listarAtivosPorModelo(limpo, ordem)
                 .map(VeiculoResponseDto::de);
     }
 }
