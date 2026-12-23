@@ -7,6 +7,8 @@ import br.com.smartpark.estacionamento.exception.RegraNegocioException;
 import br.com.smartpark.estacionamento.model.TipoVaga;
 import br.com.smartpark.estacionamento.repository.tipovaga.TipoVagaRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,10 +63,17 @@ public class TipoVagaService {
                 .toList();
     }
 
+    // Tipos ativos filtrados pelo campo exigeCredencial, paginados (usado pelo UC06)
+    @Transactional(readOnly = true)
+    public Page<TipoVaga> listarAtivosPorCredencial(boolean exigeCredencial, Pageable pageable) {
+        return tipoVagaRepository.findByAtivoTrueAndExigeCredencial(exigeCredencial, pageable);
+    }
 
+    // Público: outros services/casos de uso pedem o tipo de vaga por aqui (devolve a ENTIDADE).
+    // Quem recebe só lê ou associa; para alterar, use os métodos deste service.
+    @Transactional(readOnly = true)
     public TipoVaga buscarAtivo(Integer id) {
         return tipoVagaRepository.findByTipoVagaIdAndAtivoTrue(id)
-                .filter(TipoVaga::getAtivo)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Tipo de vaga " + id + " não encontrado."));
     }

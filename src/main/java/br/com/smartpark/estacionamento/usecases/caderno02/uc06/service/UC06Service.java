@@ -2,7 +2,7 @@ package br.com.smartpark.estacionamento.usecases.caderno02.uc06.service;
 
 import br.com.smartpark.estacionamento.dto.response.tipovaga.TipoVagaResponseDto;
 import br.com.smartpark.estacionamento.exception.ParametroInvalidoException;
-import br.com.smartpark.estacionamento.repository.tipovaga.TipoVagaRepository;
+import br.com.smartpark.estacionamento.service.tipovaga.TipoVagaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -15,7 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UC06Service {
 
-    private final TipoVagaRepository tipoVagaRepository;
+
+    private final TipoVagaService tipoVagaService;
 
     @Transactional(readOnly = true)
     public Page<TipoVagaResponseDto> consultar(String exige, Pageable pageable) {
@@ -29,8 +30,7 @@ public class UC06Service {
         );
 
         // RN1: só tipos ativos, filtrando pelo campo exigeCredencial (nunca pelo nome)
-        return tipoVagaRepository
-                .findByAtivoTrueAndExigeCredencial(exigeCredencial, ordem)
+        return tipoVagaService.listarAtivosPorCredencial(exigeCredencial, ordem)
                 .map(TipoVagaResponseDto::de);
     }
 
