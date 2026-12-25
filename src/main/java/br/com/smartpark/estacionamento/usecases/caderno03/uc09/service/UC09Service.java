@@ -2,11 +2,8 @@ package br.com.smartpark.estacionamento.usecases.caderno03.uc09.service;
 
 import br.com.smartpark.estacionamento.dto.response.vaga.VagaResponseDto;
 import br.com.smartpark.estacionamento.exception.ParametroInvalidoException;
-import br.com.smartpark.estacionamento.exception.RecursoNaoEncontradoException;
-import br.com.smartpark.estacionamento.exception.RegraNegocioException;
 import br.com.smartpark.estacionamento.model.Vaga;
-import br.com.smartpark.estacionamento.repository.ticket.TicketRepository;
-import br.com.smartpark.estacionamento.repository.vaga.VagaRepository;
+import br.com.smartpark.estacionamento.service.vaga.VagaService;
 import br.com.smartpark.estacionamento.usecases.caderno03.uc09.dto.UC09BloqueioRequestDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,44 +13,30 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UC09Service {
 
-    private final VagaRepository vagaRepository;
-    private final TicketRepository ticketRepository;
+    private final VagaService vagaService;
 
     @Transactional
     public VagaResponseDto alterarBloqueio(Integer vagaId, UC09BloqueioRequestDto req) {
         // Passo 1: localizar a vaga ativa
-        Vaga vaga = vagaRepository.findById(vagaId)
-                .filter(Vaga::getAtivo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Vaga " + vagaId + " não encontrada ou inativa."));
+        Vaga vaga = vagaService.buscarAtiva(vagaId);
 
+        // Passo 2: quem altera o estado da vaga é o VagaService (dono do domínio)
         if (req.bloqueada()) {
-            bloquear(vaga, req.motivoBloqueio());
+            vagaService.aplicarBloqueio(vaga, validarMotivo(req.motivoBloqueio()));
         } else {
-            liberar(vaga);
+            // RN2: liberar limpa o motivo; repetir a liberação também retorna 200
+            vagaService.liberarBloqueio(vaga);
         }
 
         // Passo 3: o dirty checking grava a alteração ao final da transação
         return VagaResponseDto.de(vaga);
     }
 
-    private void bloquear(Vaga vaga, String motivo) {
-        // RN1: motivo obrigatório, de 3 a 255 caracteres após o trim
+    // RN1: motivo obrigatório, de 3 a 255 caracteres após o trim (regra deste caso de uso: 400)
+    private String validarMotivo(String motivo) {
         String motivoLimpo = (motivo == null) ? "" : motivo.trim();
         if (motivoLimpo.length() < 3 || motivoLimpo.length() > 255)
             throw new ParametroInvalidoException("O motivo do bloqueio deve ter de 3 a 255 caracteres.");
-
-        // RN1: vaga ocupada não pode ser bloqueada (impedimento operacional: 422)
-        if (ticketRepository.existsByVagaVagaIdAndAtivoTrueAndDataHoraSaidaIsNull(vaga.getVagaId()))
-            throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está ocupada e não pode ser bloqueada.");
-
-        vaga.setBloqueada(true);
-        vaga.setMotivoBloqueio(motivoLimpo);
-    }
-
-    // RN2: liberar limpa o motivo; repetir a liberação também retorna 200
-    private void liberar(Vaga vaga) {
-        vaga.setBloqueada(false);
-        vaga.setMotivoBloqueio(null);
+        return motivoLimpo;
     }
 }

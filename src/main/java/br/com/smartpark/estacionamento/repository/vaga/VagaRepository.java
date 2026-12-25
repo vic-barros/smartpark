@@ -43,12 +43,12 @@ public interface VagaRepository extends JpaRepository<Vaga, Integer> {
             """)
     List<Vaga> buscarVagasOcupadas();
 
-    // A vaga tem ticket em aberto? (consulta de leitura que olha a tabela Ticket,
-    // para o VagaService não depender do TicketRepository nem do TicketService)
+    // A vaga tem ticket em aberto (ativo e sem saída)? Consulta de leitura que olha a tabela
+    // Ticket, para o VagaService não depender do TicketRepository nem do TicketService.
     @Query("""
             SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END
             FROM Ticket t
-            WHERE t.vaga.vagaId = :vagaId AND t.dataHoraSaida IS NULL
+            WHERE t.vaga.vagaId = :vagaId AND t.ativo = true AND t.dataHoraSaida IS NULL
             """)
     boolean estaOcupada(@Param("vagaId") Integer vagaId);
 

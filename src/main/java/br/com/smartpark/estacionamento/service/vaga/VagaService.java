@@ -21,8 +21,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class VagaService {
 
-    private final VagaRepository vagaRepository;     // só o VagaService acessa
-    private final TipoVagaService tipoVagaService;   // tipo de vaga: pede ao dono
+    private final VagaRepository vagaRepository;
+    private final TipoVagaService tipoVagaService;
 
     @Transactional
     public VagaResponseDto cadastrar(VagaRequestDto req) {
@@ -103,6 +103,24 @@ public class VagaService {
         vaga.setBloqueada(false);
         vaga.setMotivoBloqueio(null);
         return VagaResponseDto.de(vaga);
+    }
+
+    // Bloqueio usado pelo UC09: recebe a vaga já carregada na transação do caso de uso.
+    // Diferente de bloquear(): bloquear de novo só atualiza o motivo (não dá erro).
+    @Transactional
+    public void aplicarBloqueio(Vaga vaga, String motivo) {
+        if (estaOcupada(vaga))
+            throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está ocupada e não pode ser bloqueada.");
+
+        vaga.setBloqueada(true);
+        vaga.setMotivoBloqueio(motivo);
+    }
+
+    // Liberação usada pelo UC09: limpa o motivo; liberar de novo também não dá erro.
+    @Transactional
+    public void liberarBloqueio(Vaga vaga) {
+        vaga.setBloqueada(false);
+        vaga.setMotivoBloqueio(null);
     }
 
     @Transactional
