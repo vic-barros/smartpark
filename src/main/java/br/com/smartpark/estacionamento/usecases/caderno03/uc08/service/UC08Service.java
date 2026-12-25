@@ -2,7 +2,7 @@ package br.com.smartpark.estacionamento.usecases.caderno03.uc08.service;
 
 import br.com.smartpark.estacionamento.dto.response.tarifa.TarifaResponseDto;
 import br.com.smartpark.estacionamento.exception.ParametroInvalidoException;
-import br.com.smartpark.estacionamento.repository.tarifa.TarifaRepository;
+import br.com.smartpark.estacionamento.service.tarifa.TarifaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,7 +17,7 @@ public class UC08Service {
 
     private static final int LIMITE_MAXIMO = 32767;   // maior valor de um smallint (Short)
 
-    private final TarifaRepository tarifaRepository;
+    private final TarifaService tarifaService;
 
     @Transactional(readOnly = true)
     public Page<TarifaResponseDto> consultar(Integer minutosMin, Integer minutosMax, Pageable pageable) {
@@ -35,8 +35,8 @@ public class UC08Service {
         );
 
         // RN2: só tarifas ativas; não calcula cobrança
-        return tarifaRepository
-                .findByAtivoTrueAndToleranciaMinutosBetween(minutosMin.shortValue(), minutosMax.shortValue(), ordem)
+        return tarifaService
+                .listarAtivasPorFaixaTolerancia(minutosMin.shortValue(), minutosMax.shortValue(), ordem)
                 .map(TarifaResponseDto::de);
     }
 }

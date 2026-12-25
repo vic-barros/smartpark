@@ -76,4 +76,10 @@ public class TarifaService {
     public Page<Tarifa> listarAtivasPorFaixaPrimeiraHora(BigDecimal minimo, BigDecimal maximo, Pageable pageable) {
         return tarifaRepository.findByAtivoTrueAndValorPrimeiraHoraBetween(minimo, maximo, pageable);
     }
+
+    // Tarifas ativas com tolerância dentro da faixa (limites inclusivos), paginadas (usado pelo UC08)
+    @Transactional(readOnly = true)
+    public Page<Tarifa> listarAtivasPorFaixaTolerancia(Short minutosMin, Short minutosMax, Pageable pageable) {
+        return tarifaRepository.findByAtivoTrueAndToleranciaMinutosBetween(minutosMin, minutosMax, pageable);
+    }
 }
