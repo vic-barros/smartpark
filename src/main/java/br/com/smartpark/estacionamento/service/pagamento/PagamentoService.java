@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -42,6 +43,35 @@ public class PagamentoService {
         pagamento.setValor(calculadoraTarifa.calcular(ticket, agora));   // o valor nunca vem do cliente
 
         return PagamentoResponseDto.de(pagamentoRepository.save(pagamento));
+    }
+
+    // Cadastro com horário informado (usado pelo UC12). Recebe o ticket já carregado.
+    // O valor é sempre calculado aqui; nunca vem do cliente.
+    @Transactional
+    public Pagamento cadastrarComHorario(Ticket ticket, LocalDateTime dataHoraPagamento) {
+        if (pagamentoRepository.existsByTicketTicketId(ticket.getTicketId()))
+            throw new RegraNegocioException("O ticket " + ticket.getTicketId() + " já possui pagamento");
+
+        Pagamento pagamento = new Pagamento();
+        pagamento.setTicket(ticket);
+        pagamento.setDataHoraPagamento(dataHoraPagamento);
+        pagamento.setValor(calculadoraTarifa.calcular(ticket, dataHoraPagamento));
+        return pagamentoRepository.save(pagamento);
+    }
+
+    // Pagamento ativo pelo próprio id (usado pelo UC12). Devolve a ENTIDADE.
+    @Transactional(readOnly = true)
+    public Pagamento buscarAtivoPorId(Integer pagamentoId) {
+        return pagamentoRepository.findById(pagamentoId)
+                .filter(Pagamento::getAtivo)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Pagamento " + pagamentoId + " não encontrado ou inativo."));
+    }
+
+    // Pagamento ativo de um ticket, se existir (usado pelo UC12): Optional, pois não ter é válido
+    @Transactional(readOnly = true)
+    public Optional<Pagamento> encontrarAtivoPorTicket(Integer ticketId) {
+        return pagamentoRepository.findByTicketTicketIdAndAtivoTrue(ticketId);
     }
 
     // Pagamento ativo de um ticket, pelo id do ticket (usado pelo UC05).

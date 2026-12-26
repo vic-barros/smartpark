@@ -41,22 +41,40 @@ public class TicketService {
     public TicketResponseDto registrarEntrada(TicketRequestDto req) {
         Veiculo veiculo = veiculoService.buscarAtivoPorPlaca(req.placa());
 
-        // Regra: um veículo não pode ter dois tickets abertos
-        if (ticketRepository.existsByVeiculoVeiculoIdAndDataHoraSaidaIsNull(veiculo.getVeiculoId()))
-            throw new RegraNegocioException("O veículo " + req.placa() + " já possui um ticket aberto");
+        validarVeiculoSemTicketAberto(veiculo);
 
         Vaga vaga = vagaService.buscarAtiva(req.vagaId());
-
-        // Regra: vaga bloqueada ou ocupada não pode ser utilizada
-        if (vaga.getBloqueada())
-            throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está bloqueada");
-        if (ticketRepository.existsByVagaVagaIdAndDataHoraSaidaIsNull(vaga.getVagaId()))
-            throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está ocupada");
+        validarVagaDisponivel(vaga);
 
         Tarifa tarifa = tarifaService.buscarVigenteEntidade();
 
         Ticket salvo = ticketRepository.save(req.paraModel(veiculo, vaga, tarifa));
         return TicketResponseDto.de(salvo);
+    }
+
+    // Cadastro com horários informados (usado pelo UC12). Recebe veículo e vaga já carregados.
+    // Ticket ainda aberto (sem saída) segue as mesmas regras da entrada.
+    @Transactional
+    public Ticket cadastrarComHorarios(Veiculo veiculo, Vaga vaga, LocalDateTime entrada, LocalDateTime saida) {
+        if (saida == null) {
+            validarVeiculoSemTicketAberto(veiculo);
+            validarVagaDisponivel(vaga);
+        }
+
+        Ticket ticket = new Ticket();
+        ticket.setVeiculo(veiculo);
+        ticket.setVaga(vaga);
+        ticket.setTarifa(tarifaService.buscarVigenteEntidade());
+        ticket.setDataHoraEntrada(entrada);
+        ticket.setDataHoraSaida(saida);
+        return ticketRepository.save(ticket);
+    }
+
+    // Altera a saída de um ticket (usado pelo UC12). null reabre o ticket.
+    // As validações de horário ficam com o caso de uso, que conhece ticket e pagamento.
+    @Transactional
+    public void alterarSaida(Ticket ticket, LocalDateTime novaSaida) {
+        ticket.setDataHoraSaida(novaSaida);
     }
 
     @Transactional(readOnly = true)
@@ -125,10 +143,24 @@ public class TicketService {
                         "Ticket não encontrado para o QR Code informado"));
     }
 
-    // Tickets ativos com entrada em [inicio, fim): início inclusivo, fim exclusivo (usado pelo UC10)
+    // Tickets ativos com entrada em: início inclusivo, fim exclusivo (usado pelo UC10)
     @Transactional(readOnly = true)
     public Page<Ticket> listarAtivosPorPeriodoEntrada(LocalDateTime inicio, LocalDateTime fim, Pageable pageable) {
         return ticketRepository
                 .findByAtivoTrueAndDataHoraEntradaGreaterThanEqualAndDataHoraEntradaLessThan(inicio, fim, pageable);
+    }
+
+    // Regra: um veículo não pode ter dois tickets abertos
+    private void validarVeiculoSemTicketAberto(Veiculo veiculo) {
+        if (ticketRepository.existsByVeiculoVeiculoIdAndDataHoraSaidaIsNull(veiculo.getVeiculoId()))
+            throw new RegraNegocioException("O veículo " + veiculo.getPlaca() + " já possui um ticket aberto");
+    }
+
+    // Regra: vaga bloqueada ou ocupada não pode ser utilizada
+    private void validarVagaDisponivel(Vaga vaga) {
+        if (vaga.getBloqueada())
+            throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está bloqueada");
+        if (ticketRepository.existsByVagaVagaIdAndDataHoraSaidaIsNull(vaga.getVagaId()))
+            throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está ocupada");
     }
 }
