@@ -2,7 +2,7 @@ package br.com.smartpark.estacionamento.usecases.caderno04.uc10.service;
 
 import br.com.smartpark.estacionamento.dto.response.ticket.TicketResponseDto;
 import br.com.smartpark.estacionamento.exception.ParametroInvalidoException;
-import br.com.smartpark.estacionamento.repository.ticket.TicketRepository;
+import br.com.smartpark.estacionamento.service.ticket.TicketService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class UC10Service {
 
-    private final TicketRepository ticketRepository;
+    private final TicketService ticketService;
 
     @Transactional(readOnly = true)
     public Page<TicketResponseDto> consultar(LocalDateTime inicio, LocalDateTime fim, Pageable pageable) {
@@ -30,8 +30,7 @@ public class UC10Service {
                 Sort.by("dataHoraEntrada", "ticketId")
         );
 
-        return ticketRepository
-                .findByAtivoTrueAndDataHoraEntradaGreaterThanEqualAndDataHoraEntradaLessThan(inicio, fim, ordem)
+        return ticketService.listarAtivosPorPeriodoEntrada(inicio, fim, ordem)
                 .map(TicketResponseDto::de);
     }
 }

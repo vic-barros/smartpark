@@ -13,6 +13,8 @@ import br.com.smartpark.estacionamento.service.tarifa.TarifaService;
 import br.com.smartpark.estacionamento.service.vaga.VagaService;
 import br.com.smartpark.estacionamento.service.veiculo.VeiculoService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -121,5 +123,12 @@ public class TicketService {
         return ticketRepository.findByQrCodeToken(qrCodeToken)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Ticket não encontrado para o QR Code informado"));
+    }
+
+    // Tickets ativos com entrada em [inicio, fim): início inclusivo, fim exclusivo (usado pelo UC10)
+    @Transactional(readOnly = true)
+    public Page<Ticket> listarAtivosPorPeriodoEntrada(LocalDateTime inicio, LocalDateTime fim, Pageable pageable) {
+        return ticketRepository
+                .findByAtivoTrueAndDataHoraEntradaGreaterThanEqualAndDataHoraEntradaLessThan(inicio, fim, pageable);
     }
 }
