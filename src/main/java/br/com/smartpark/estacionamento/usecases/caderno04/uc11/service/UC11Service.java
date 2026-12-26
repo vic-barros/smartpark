@@ -2,7 +2,7 @@ package br.com.smartpark.estacionamento.usecases.caderno04.uc11.service;
 
 import br.com.smartpark.estacionamento.dto.response.pagamento.PagamentoResponseDto;
 import br.com.smartpark.estacionamento.exception.ParametroInvalidoException;
-import br.com.smartpark.estacionamento.repository.pagamento.PagamentoRepository;
+import br.com.smartpark.estacionamento.service.pagamento.PagamentoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class UC11Service {
 
-    private final PagamentoRepository pagamentoRepository;
+    private final PagamentoService pagamentoService;
 
     @Transactional(readOnly = true)
     public Page<PagamentoResponseDto> consultar(LocalDateTime inicio, LocalDateTime fim, Pageable pageable) {
@@ -30,8 +30,7 @@ public class UC11Service {
                 Sort.by("dataHoraPagamento", "pagamentoId")
         );
 
-        return pagamentoRepository
-                .findByAtivoTrueAndDataHoraPagamentoGreaterThanEqualAndDataHoraPagamentoLessThan(inicio, fim, ordem)
+        return pagamentoService.listarAtivosPorPeriodo(inicio, fim, ordem)
                 .map(PagamentoResponseDto::de);
     }
 }

@@ -10,6 +10,8 @@ import br.com.smartpark.estacionamento.repository.pagamento.PagamentoRepository;
 import br.com.smartpark.estacionamento.service.ticket.CalculadoraTarifa;
 import br.com.smartpark.estacionamento.service.ticket.TicketService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +22,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PagamentoService {
 
-    private final PagamentoRepository pagamentoRepository;   // só o PagamentoService acessa
-    private final TicketService ticketService;               // ticket: pede ao dono
+    private final PagamentoRepository pagamentoRepository;
+    private final TicketService ticketService;
     private final CalculadoraTarifa calculadoraTarifa;
 
     @Transactional
@@ -63,4 +65,10 @@ public class PagamentoService {
         return PagamentoResponseDto.de(pagamento);
     }
 
+    // Pagamentos ativos feitos: início inclusivo, fim exclusivo (usado pelo UC11)
+    @Transactional(readOnly = true)
+    public Page<Pagamento> listarAtivosPorPeriodo(LocalDateTime inicio, LocalDateTime fim, Pageable pageable) {
+        return pagamentoRepository
+                .findByAtivoTrueAndDataHoraPagamentoGreaterThanEqualAndDataHoraPagamentoLessThan(inicio, fim, pageable);
+    }
 }
