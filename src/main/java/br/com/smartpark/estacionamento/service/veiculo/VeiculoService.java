@@ -6,6 +6,7 @@ import br.com.smartpark.estacionamento.dto.response.veiculo.VeiculoResponseDto;
 import br.com.smartpark.estacionamento.exception.PlacaJaCadastradaException;
 import br.com.smartpark.estacionamento.exception.RecursoNaoEncontradoException;
 import br.com.smartpark.estacionamento.exception.RegraNegocioException;
+import br.com.smartpark.estacionamento.enums.TipoVeiculo;
 import br.com.smartpark.estacionamento.model.Veiculo;
 import br.com.smartpark.estacionamento.repository.veiculo.VeiculoRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +15,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor // Gera o construtor com argumentos obrigatórios
@@ -82,5 +85,15 @@ public class VeiculoService {
     @Transactional(readOnly = true)
     public Page<Veiculo> listarAtivosPorModelo(String trecho, Pageable pageable) {
         return veiculoRepository.findByAtivoTrueAndModeloContainingIgnoreCase(trecho, pageable);
+    }
+
+    // Total de veículos ativos por tipo, contado no banco (GROUP BY) (usado pelo UC13).
+    // Só aparecem os tipos que têm veículos; completar com zero é regra do caso de uso.
+    @Transactional(readOnly = true)
+    public Map<TipoVeiculo, Long> contarAtivosPorTipo() {
+        Map<TipoVeiculo, Long> contagem = new EnumMap<>(TipoVeiculo.class);
+        veiculoRepository.totalPorTipo()
+                .forEach(linha -> contagem.put(linha.getTipo(), linha.getTotal()));
+        return contagem;
     }
 }
