@@ -77,12 +77,61 @@ public class TicketService {
         ticket.setDataHoraSaida(novaSaida);
     }
 
+    // Cadastro de permanência (usado pelo UC14). Recebe veículo, vaga (opcional) e tarifa já carregados.
+    // Ticket que ficará aberto: vaga livre e desbloqueada, e veículo sem outra permanência aberta.
+    @Transactional
+    public Ticket cadastrarPermanencia(Veiculo veiculo, Vaga vaga, Tarifa tarifa,
+                                       LocalDateTime entrada, LocalDateTime saida) {
+        boolean ficaraAberto = saida == null;
+
+        if (ficaraAberto && vaga != null) {
+            if (vaga.getBloqueada())
+                throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está bloqueada.");
+            if (ticketRepository.existsByVagaVagaIdAndAtivoTrueAndDataHoraSaidaIsNull(vaga.getVagaId()))
+                throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está ocupada.");
+        }
+
+        // RN1: um veículo só pode ter uma permanência aberta
+        if (ficaraAberto && ticketRepository.existsByVeiculoVeiculoIdAndAtivoTrueAndDataHoraSaidaIsNull(veiculo.getVeiculoId()))
+            throw new RegraNegocioException("O veículo " + veiculo.getPlaca() + " já possui um ticket aberto.");
+
+        Ticket ticket = new Ticket();
+        ticket.setVeiculo(veiculo);
+        ticket.setVaga(vaga);
+        ticket.setTarifa(tarifa);
+        ticket.setDataHoraEntrada(entrada);
+        ticket.setDataHoraSaida(saida);
+        return ticketRepository.save(ticket);
+    }
+
+    // Troca o veículo e/ou encerra ou reabre o ticket (usado pelo UC14).
+    // Se ficar aberto: o veículo não pode ter outro ticket aberto e a vaga não pode estar com outro.
+    @Transactional
+    public void alterarPermanencia(Ticket ticket, Veiculo novoVeiculo, LocalDateTime novaSaida) {
+        if (novaSaida == null) {
+            // RN2: procura outro ticket aberto do veículo, excluindo o próprio
+            if (ticketRepository.existsByVeiculoVeiculoIdAndAtivoTrueAndDataHoraSaidaIsNullAndTicketIdNot(
+                    novoVeiculo.getVeiculoId(), ticket.getTicketId()))
+                throw new RegraNegocioException("O veículo " + novoVeiculo.getPlaca() + " já possui um ticket aberto.");
+
+            // Reabrir um ticket com vaga: a vaga não pode estar com outro ticket aberto
+            if (ticket.getVaga() != null
+                    && ticketRepository.existsByVagaVagaIdAndAtivoTrueAndDataHoraSaidaIsNullAndTicketIdNot(
+                    ticket.getVaga().getVagaId(), ticket.getTicketId()))
+                throw new RegraNegocioException("A vaga " + ticket.getVaga().getCodigo() + " está ocupada por outro ticket.");
+        }
+
+        // Altera somente depois das validações (nada muda se alguma falhar)
+        ticket.setVeiculo(novoVeiculo);
+        ticket.setDataHoraSaida(novaSaida);
+    }
+
     @Transactional(readOnly = true)
     public TicketResponseDto buscarPorQrCode(UUID qrCodeToken) {
         return TicketResponseDto.de(buscarPorToken(qrCodeToken));
     }
 
-    // Regra: consultar tickets em aberto
+    // Regra: consultar "tickets" em aberto
     @Transactional(readOnly = true)
     public List<TicketResponseDto> listarAbertos() {
         return ticketRepository.findByDataHoraSaidaIsNullOrderByDataHoraEntradaAsc()
