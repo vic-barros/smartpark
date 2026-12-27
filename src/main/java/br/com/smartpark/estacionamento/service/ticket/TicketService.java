@@ -126,6 +126,33 @@ public class TicketService {
         ticket.setDataHoraSaida(novaSaida);
     }
 
+    // Atribui ou retira a vaga de um ticket aberto (usado pelo UC15). vagaId nulo retira a vaga.
+    @Transactional
+    public void alterarVaga(Ticket ticket, Integer vagaId) {
+        if (ticket.getDataHoraSaida() != null)
+            throw new RegraNegocioException("O ticket " + ticket.getTicketId() + " já foi encerrado e não pode ter a vaga alterada.");
+
+        if (vagaId == null) {
+            ticket.setVaga(null);
+            return;
+        }
+
+        // Regras da vaga (ativa, tipo ativo) ficam com o VagaService
+        Vaga vaga = vagaService.buscarAtivaComTipoAtivo(vagaId);
+
+        // Mesma vaga: nada a fazer
+        if (ticket.getVaga() != null && ticket.getVaga().getVagaId().equals(vaga.getVagaId()))
+            return;
+
+        if (vaga.getBloqueada())
+            throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está bloqueada.");
+        if (ticketRepository.existsByVagaVagaIdAndAtivoTrueAndDataHoraSaidaIsNullAndTicketIdNot(
+                vaga.getVagaId(), ticket.getTicketId()))
+            throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está ocupada por outro ticket.");
+
+        ticket.setVaga(vaga);
+    }
+
     @Transactional(readOnly = true)
     public TicketResponseDto buscarPorQrCode(UUID qrCodeToken) {
         return TicketResponseDto.de(buscarPorToken(qrCodeToken));

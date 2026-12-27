@@ -1,9 +1,6 @@
 package br.com.smartpark.estacionamento.usecases.caderno01.uc02.service;
 
 import br.com.smartpark.estacionamento.dto.response.vaga.VagaResponseDto;
-import br.com.smartpark.estacionamento.exception.RecursoNaoEncontradoException;
-import br.com.smartpark.estacionamento.repository.tipovaga.TipoVagaRepository;
-import br.com.smartpark.estacionamento.repository.vaga.VagaRepository;
 import br.com.smartpark.estacionamento.service.tipovaga.TipoVagaService;
 import br.com.smartpark.estacionamento.service.vaga.VagaService;
 import lombok.RequiredArgsConstructor;

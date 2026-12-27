@@ -147,6 +147,15 @@ public class VagaService {
                         "Vaga " + id + " não encontrada."));
     }
 
+    // Vaga ativa cujo tipo também está ativo (usado pelo UC15). Devolve a ENTIDADE.
+    @Transactional(readOnly = true)
+    public Vaga buscarAtivaComTipoAtivo(Integer id) {
+        Vaga vaga = buscarAtiva(id);
+        if (!vaga.getTipoVaga().getAtivo())
+            throw new RecursoNaoEncontradoException("O tipo da vaga " + vaga.getCodigo() + " está inativo.");
+        return vaga;
+    }
+
     // Vagas ativas de um tipo, paginadas (usado pelo UC02)
     @Transactional(readOnly = true)
     public Page<Vaga> listarAtivasPorTipo(Integer tipoVagaId, Pageable pageable) {
