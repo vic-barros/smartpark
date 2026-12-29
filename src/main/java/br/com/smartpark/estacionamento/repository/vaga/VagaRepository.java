@@ -55,5 +55,20 @@ public interface VagaRepository extends JpaRepository<Vaga, Integer> {
     // UC02: vagas ativas de um tipo, paginadas
     Page<Vaga> findByAtivoTrueAndTipoVaga_TipoVagaId(Integer tipoVagaId, Pageable pageable);
 
+    // UC19: conta as vagas ativas de um tipo em uma consulta só, pela precedência
+    // bloqueada > ocupada > livre. O EXISTS conta a vaga uma vez, mesmo com dois tickets abertos nela.
+    // COALESCE: tipo sem vagas devolve zero em vez de null. Livres = total - bloqueadas - ocupadas.
+    @Query("""
+            SELECT COUNT(v) AS total,
+                   COALESCE(SUM(CASE WHEN v.bloqueada = true THEN 1 ELSE 0 END), 0) AS bloqueadas,
+                   COALESCE(SUM(CASE WHEN v.bloqueada = false AND EXISTS (
+                            SELECT t FROM Ticket t
+                            WHERE t.vaga = v AND t.ativo = true AND t.dataHoraSaida IS NULL
+                        ) THEN 1 ELSE 0 END), 0) AS ocupadas
+            FROM Vaga v
+            WHERE v.ativo = true AND v.tipoVaga.tipoVagaId = :tipoVagaId
+            """)
+    DisponibilidadeVagas contarDisponibilidadePorTipo(@Param("tipoVagaId") Integer tipoVagaId);
+
 
 }

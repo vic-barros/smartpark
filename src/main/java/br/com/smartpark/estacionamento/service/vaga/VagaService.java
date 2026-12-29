@@ -7,6 +7,7 @@ import br.com.smartpark.estacionamento.exception.RecursoNaoEncontradoException;
 import br.com.smartpark.estacionamento.exception.RegraNegocioException;
 import br.com.smartpark.estacionamento.model.TipoVaga;
 import br.com.smartpark.estacionamento.model.Vaga;
+import br.com.smartpark.estacionamento.repository.vaga.DisponibilidadeVagas;
 import br.com.smartpark.estacionamento.repository.vaga.VagaRepository;
 import br.com.smartpark.estacionamento.service.tipovaga.TipoVagaService;
 import lombok.RequiredArgsConstructor;
@@ -154,6 +155,12 @@ public class VagaService {
         if (!vaga.getTipoVaga().getAtivo())
             throw new RecursoNaoEncontradoException("O tipo da vaga " + vaga.getCodigo() + " está inativo.");
         return vaga;
+    }
+
+    // Contagem das vagas ativas de um tipo: total, bloqueadas e ocupadas (usado pelo UC19)
+    @Transactional(readOnly = true)
+    public DisponibilidadeVagas contarDisponibilidadePorTipo(Integer tipoVagaId) {
+        return vagaRepository.contarDisponibilidadePorTipo(tipoVagaId);
     }
 
     // Vagas ativas de um tipo, paginadas (usado pelo UC02)
