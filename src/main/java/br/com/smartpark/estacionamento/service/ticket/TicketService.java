@@ -239,4 +239,10 @@ public class TicketService {
         if (ticketRepository.existsByVagaVagaIdAndDataHoraSaidaIsNull(vaga.getVagaId()))
             throw new RegraNegocioException("A vaga " + vaga.getCodigo() + " está ocupada");
     }
+
+    // Quantidade de tickets abertos (ativos e sem saída) que usam a tarifa (usado pelo UC20)
+    @Transactional(readOnly = true)
+    public long contarAbertosPorTarifa(Integer tarifaId) {
+        return ticketRepository.countByTarifaTarifaIdAndAtivoTrueAndDataHoraSaidaIsNull(tarifaId);
+    }
 }

@@ -71,6 +71,16 @@ public class TarifaService {
                 .orElseThrow(() -> new RegraNegocioException("Nenhuma tarifa ativa cadastrada"));
     }
 
+    // Público: tarifa ativa pelo id (devolve a ENTIDADE). Usado pelo UC20.
+    // Quem recebe só lê ou associa; para alterar, use os métodos deste service.
+    @Transactional(readOnly = true)
+    public Tarifa buscarAtiva(Integer id) {
+        return tarifaRepository.findById(id)
+                .filter(Tarifa::getAtivo)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Tarifa " + id + " não encontrada ou inativa."));
+    }
+
     // Tarifas ativas com valor da primeira hora dentro da faixa (usado pelo UC03)
     @Transactional(readOnly = true)
     public Page<Tarifa> listarAtivasPorFaixaPrimeiraHora(BigDecimal minimo, BigDecimal maximo, Pageable pageable) {

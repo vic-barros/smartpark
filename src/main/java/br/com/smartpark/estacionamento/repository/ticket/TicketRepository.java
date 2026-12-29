@@ -60,4 +60,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
 
     // Consulta os tickets em aberto
     List<Ticket> findByDataHoraSaidaIsNullOrderByDataHoraEntradaAsc();
+
+    // UC20: quantos tickets abertos (ativos e sem saída) usam esta tarifa
+    long countByTarifaTarifaIdAndAtivoTrueAndDataHoraSaidaIsNull(Integer tarifaId);
 }
