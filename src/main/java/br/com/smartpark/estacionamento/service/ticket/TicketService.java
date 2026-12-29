@@ -70,7 +70,7 @@ public class TicketService {
         return ticketRepository.save(ticket);
     }
 
-    // Altera a saída de um ticket (usado pelo UC12). null reabre o ticket.
+    // Altera a saída de um ticket (usado pelo UC12 e pelo UC18). null reabre o ticket.
     // As validações de horário ficam com o caso de uso, que conhece ticket e pagamento.
     @Transactional
     public void alterarSaida(Ticket ticket, LocalDateTime novaSaida) {
